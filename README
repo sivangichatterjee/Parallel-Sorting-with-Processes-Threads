@@ -1,39 +1,122 @@
-Full name:  Sivangi Chatterjee
-SEAS login: chatter2
+# Parallel Sort — Concurrent Sorting with Processes & Threads
 
-Which features did you implement? 
- Process-based sorting with configurable number of subprocesses (-n flag)
- Thread-based sorting using pthreads (-t flag)
- Pipe communication between parent and child processes/threads
- Bubble sort for sorting chunks
- 2-way merge for combining sorted chunks
- Command-line argument parsing with getopt
- Support for multiple input files
- Error handling for invalid inputs and file operations
+A C++ sorting program that leverages **multiprocess** and **multithreaded** concurrency to sort large datasets in parallel using UNIX primitives (fork, pthreads, pipes). Built as part of CIS 5050: Software Systems at the University of Pennsylvania.
 
-Did you complete any extra-credit tasks? If so, which ones?
-  No. I did not complete any extra-credit tasks for this assignment.
+---
 
+## Overview
 
-How much time did you spend on the main assignment and on the extra credit (if applicable)?
-  This assignment took me a fair amount of time. I worked on it for 3 days with an average of 5 hours/day. It took me a little longer because I was studying things in detail before applying them.
+The program reads integers from one or more input files, splits the data into N roughly equal chunks, and distributes them to N concurrent workers (either forked processes or pthreads). Each worker sorts its chunk using **Bubblesort**, then sends the sorted results back to the main process/thread through **pipes**, which performs a **k-way merge** to produce the final sorted output.
 
+The project explores how concurrency impacts performance by benchmarking across different numbers of workers (1–20) using both process-based and thread-based parallelism.
 
-Did you personally write _all_ the code you are submitting
-(other than code from the course web page)?
-  [X] Yes
-  [ ] No
+---
 
-Did you copy any code from the Internet, or from classmates?
-  [ ] Yes
-  [X] No
+## Architecture
 
-Did you collaborate with anyone on this assignment?
-  [ ] Yes
-  [X] No
+```
+                    ┌──────────────┐
+                    │ Main Process │
+                    │  (Merge)     │
+                    └──┬──┬──┬──┬─┘
+              ┌────────┘  │  │  └────────┐
+         down↓ up↑   down↓ up↑      down↓ up↑
+        ┌─────────┐ ┌─────────┐    ┌─────────┐
+        │Worker 1 │ │Worker 2 │ ...│Worker N │
+        │(Bubble  │ │(Bubble  │    │(Bubble  │
+        │ Sort)   │ │ Sort)   │    │ Sort)   │
+        └─────────┘ └─────────┘    └─────────┘
+```
 
-Did you use an AI tool such as ChatGPT for this assignment?
-  [ ] Yes
-  [X] No
+Each worker communicates with the main process via a **pair of pipes** (a "down" pipe for receiving data, an "up" pipe for returning sorted results). This two-way pipe communication is used in both process and thread modes.
 
-   
+---
+
+## Features
+
+- **Process-based concurrency** — forks N child processes, each sorting independently via pipes
+- **Thread-based concurrency** — spawns N pthreads sharing the same address space, still communicating via pipes
+- **Configurable parallelism** — adjustable number of workers (1–20+) via `-n` flag
+- **Bubblesort workers + merge parent** — workers use Bubblesort; parent merges sorted subsequences
+- **Handles up to 1 million integers** across multiple input files
+- **Benchmarking** — measured wall-clock time across 1–20 workers for both modes, with speedup analysis
+
+---
+
+## Usage
+
+```bash
+# Compile
+make
+
+# Sort with 4 processes (default)
+./mysort foo.txt bar.txt
+
+# Sort with 8 processes
+./mysort -n 8 foo.txt bar.txt
+
+# Sort with 5 threads
+./mysort -t -n 5 foo.txt bar.txt
+
+# No concurrency (direct sort)
+./mysort -n 1 foo.txt
+
+# Generate test input
+./makeinput 10000 > input.txt
+
+# Verify correctness
+./mysort -n 4 input.txt > myoutput.txt
+sort -n input.txt > expected.txt
+diff myoutput.txt expected.txt
+```
+
+### Command-Line Options
+
+| Flag | Description |
+|---|---|
+| `-n N` | Number of workers (default: 4). Use 0 or 1 for no concurrency. |
+| `-t` | Use pthreads instead of forked processes |
+| (none) | Print author name and SEAS login |
+
+---
+
+## How It Works
+
+1. **Read** all integers from the input files into memory
+2. **Split** the data into N roughly equal chunks
+3. **Fork/spawn** N workers (processes or threads)
+4. **Send** each chunk to its worker via the down pipe
+5. Each worker **sorts** its chunk using Bubblesort
+6. Each worker **writes** the sorted chunk back via the up pipe
+7. The main process **merges** all sorted subsequences into a single sorted output
+8. **Output** the final sorted sequence to stdout
+
+### Key Implementation Details
+
+- Pipe communication uses `pipe()` + `fdopen()` for formatted I/O
+- Processes are created with `fork()`; threads with `pthread_create()`
+- The parent must read from up pipes concurrently while children write to avoid **deadlocks** (pipes have finite capacity)
+- All child processes are properly `wait()`-ed to ensure correct time accounting
+
+---
+
+## Benchmarking Results
+
+The program was benchmarked with a dataset sized to take ~10 seconds with N=1, varying N from 1 to 20 for both processes and threads. Key observations:
+
+- **Wall-clock time decreases** as N increases (up to the number of available CPU cores)
+- **Threads and processes show similar speedup** since the bottleneck is CPU-bound sorting
+- **Diminishing returns** beyond the number of physical cores due to context switching overhead
+- **User time exceeds real time** for N > 1, confirming true concurrent execution
+
+Performance graph and detailed analysis are included in `graph.pdf` and `description.txt`.
+
+---
+
+## Tech Stack
+
+- **Language:** C++
+- **Concurrency:** POSIX fork, pthreads
+- **IPC:** UNIX pipes (bidirectional per worker)
+- **Build:** Make
+- **Platform:** Linux (tested in Penn CIS 5050 container environment)
