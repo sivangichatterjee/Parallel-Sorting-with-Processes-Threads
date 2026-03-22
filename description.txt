@@ -1,0 +1,79 @@
+CIS 5050: Software systems - HW1 
+Name: Sivangi Chatterjee(chatter2)
+
+Below is the table with the time for process and thread for each N. Here P1, P2, P3 
+signifies 3 times with the same value of N to achieve stability. Same with T1,T2, T3. 
+T_Avg and P_Avg is the average of the 3 respective values.
+
+N	P1	    P2	    P3	    P_Avg	T1	    T2	    T3	    T_Avg
+1	6.518	6.458	6.55	6.509	6.552	7.754	6.402	6.903
+2	1.596	1.603	1.622	1.607	1.618	1.641	1.647	1.635
+3	0.786	0.812	0.798	0.799	0.802	0.798	0.798	0.799
+4	0.501	0.511	0.499	0.504	0.503	0.505	0.5	    0.503
+5	0.378	0.38	0.369	0.376	0.372	0.378	0.371	0.374
+6	0.422	0.488	0.34	0.417	0.341	0.299	0.294	0.311
+7	0.244	0.24	0.247	0.244	0.252	0.233	0.241	0.242
+8	0.195	0.191	0.205	0.197	0.223	0.196	0.195	0.205
+9	0.184	0.18	0.173	0.179	0.172	0.178	0.174	0.175
+10	0.157	0.188	0.165	0.17	0.156	0.163	0.181	0.167
+11	0.152	0.173	0.153	0.159	0.15	0.152	0.144	0.149
+12	0.133	0.143	0.157	0.144	0.128	0.133	0.146	0.136
+13	0.122	0.128	0.146	0.132	0.128	0.124	0.123	0.125
+14	0.126	0.114	0.115	0.118	0.113	0.164	0.124	0.134
+15	0.109	0.11	0.107	0.109	0.104	0.103	0.106	0.104
+16	0.103	0.101	0.104	0.103	0.113	0.104	0.147	0.121
+17	0.122	0.147	0.118	0.129	0.101	0.098	0.102	0.1
+18	0.1	    0.099	0.092	0.097	0.088	0.099	0.113	0.1
+19	0.092	0.087	0.084	0.088	0.084	0.096	0.086	0.089
+20	0.087	0.086	0.086	0.086	0.083	0.081	0.091	0.085
+
+
+MYSORT PERFORMANCE ANALYSIS:
+
+1. DIFFERENCES BETWEEN PROCESSES AND THREADS
+The two lines (Process and Thread) are nearly identical throughout the graph.
+Both show the same performance characteristics with minimal difference.
+This is expected because:
+i)Both use the same bubble sort algorithm O(n^2)
+ii)Both use pipes for communication (as required by assignment)
+iii) The sorting work dominates the total time, not the creation overhead
+iv) Thread creation is slightly faster than fork(), but this difference is
+  negligible compared to the sorting time
+
+Other observations:
+- Threads show slightly better performance at N=6 (0.311s vs 0.417s)
+- Otherwise, differences are within measurement noise (<0.02s)
+
+2. MAJOR TRENDS WITHIN EACH LINE
+Both lines show identical trends:
+
+a) Sharp decrease from N=1 to N=5:
+    N=1: ~6.5 seconds to N=5: ~0.37 seconds
+
+b) Gradual decrease from N=5 to N=12:
+    Performance continues to improve but at a slower rate
+    N=10: ~0.17 seconds
+    N=12: ~0.14 seconds
+
+c) Plateau from N=12 to N=20:
+    Minimal improvement beyond N=12
+    N=20: ~0.085 seconds
+    Returns diminish significantly
+
+3. KEY REASONS FOR OBSERVED BEHAVIOR
+a) Initial dramatic speedup (N=1 to N=5):
+   Bubble sort is (O(n^2)). Splitting the input into N parts reduces each sort to O((n/2)^2)
+    With multiple workers running in parallel, the real time drops significantly at first.
+
+b) Diminishing returns (N > number of cores):
+   The system has a limited number of CPU cores. Once N exceeds the core count, 
+   workers compete for CPU time and context switching overhead increases.
+
+c) Plateau at high N:
+  Some parts of the program are sequential (input reading, pipe communication, merging).
+    As N increases, worker overhead dominates and real time stops improving much.
+
+d) Threads vs processes:
+   Both use pipes for communication, so data is still copied. The shared-memory advantage of 
+   threads is not used, leading to similar performance.
+

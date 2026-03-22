@@ -1,0 +1,39 @@
+Full name:  Sivangi Chatterjee
+SEAS login: chatter2
+
+Which features did you implement? 
+ Process-based sorting with configurable number of subprocesses (-n flag)
+ Thread-based sorting using pthreads (-t flag)
+ Pipe communication between parent and child processes/threads
+ Bubble sort for sorting chunks
+ 2-way merge for combining sorted chunks
+ Command-line argument parsing with getopt
+ Support for multiple input files
+ Error handling for invalid inputs and file operations
+
+Did you complete any extra-credit tasks? If so, which ones?
+  No. I did not complete any extra-credit tasks for this assignment.
+
+
+How much time did you spend on the main assignment and on the extra credit (if applicable)?
+  This assignment took me a fair amount of time. I worked on it for 3 days with an average of 5 hours/day. It took me a little longer because I was studying things in detail before applying them.
+
+
+Did you personally write _all_ the code you are submitting
+(other than code from the course web page)?
+  [X] Yes
+  [ ] No
+
+Did you copy any code from the Internet, or from classmates?
+  [ ] Yes
+  [X] No
+
+Did you collaborate with anyone on this assignment?
+  [ ] Yes
+  [X] No
+
+Did you use an AI tool such as ChatGPT for this assignment?
+  [ ] Yes
+  [X] No
+
+   
